@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/accounts/dashboard_screen.dart';
+import '../../features/transactions/transactions_screen.dart';
 import 'app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -18,11 +20,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/dashboard',
-                builder: (context, state) => const _TabPlaceholder(
-                  title: 'Dashboard',
-                  subtitle:
-                      'Your accounts and cashflow summary will live here.',
-                ),
+                builder: (context, state) => const DashboardScreen(),
               ),
             ],
           ),
@@ -31,10 +29,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/transactions',
-                builder: (context, state) => const _TabPlaceholder(
-                  title: 'Transactions',
-                  subtitle: 'Your multi-currency ledger will live here.',
-                ),
+                builder: (context, state) => const TransactionsScreen(),
               ),
             ],
           ),

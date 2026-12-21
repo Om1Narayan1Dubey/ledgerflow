@@ -42,7 +42,6 @@ dependencies:
   intl: ^0.20.3
   material_ui: ^1.14.0
 
-  riverpod: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -55,6 +54,22 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.36.0
   build_runner: ^2.17.1
+  icons_launcher: ^3.1.0
+# Top-level config read by icons_launcher to generate native app icons
+icons_launcher:
+  # Default master PNG used across every enabled platform below
+  image_path: "assets/appicon.png"
+  # Lists which platforms should receive newly generated launcher icons
+  platforms:
+    # Replaces Android's default ic_launcher icons across all screen densities
+    android:
+      enable: true
+    # Replaces iOS's AppIcon set cleanly for iPhone and iPad builds
+    ios:
+      enable: true
+    # Replaces Chrome's browser tab favicon and web PWA icons inside web/
+    web:
+      enable: true
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -97,3 +112,4 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
