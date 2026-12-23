@@ -56,7 +56,6 @@ class DashboardScreen extends ConsumerWidget {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -74,14 +73,12 @@ class DashboardScreen extends ConsumerWidget {
                     ),
 
                     const SizedBox(height: 8),
-
                     const Text(
                       'Add a bank account, cash wallet, or credit card to start tracking your cashflow.',
                       textAlign: TextAlign.center,
                     ),
 
                     const SizedBox(height: 20),
-
                     FilledButton.icon(
                       onPressed: () => _openAddAccountSheet(context),
                       icon: const Icon(Icons.add),
