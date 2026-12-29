@@ -8,12 +8,14 @@ import '../accounts/account_providers.dart';
 
 import 'transaction_repository.dart';
 
+/// Creates the transaction repository using the shared database.
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
   final AppDatabase database = ref.watch(databaseProvider);
 
   return TransactionRepository(database);
 });
 
+/// Streams all transactions so the ledger refreshes when data changes.
 final transactionsStreamProvider = StreamProvider<List<Transaction>>((ref) {
   final TransactionRepository repository = ref.watch(
     transactionRepositoryProvider,
@@ -22,6 +24,7 @@ final transactionsStreamProvider = StreamProvider<List<Transaction>>((ref) {
   return repository.watchAllTransactions();
 });
 
+/// Calculates each account balance from its opening amount and transactions.
 final accountBalancesProvider = Provider((ref) {
       final List<Account> accounts =
           ref.watch(accountsStreamProvider).value ?? const <Account>[];

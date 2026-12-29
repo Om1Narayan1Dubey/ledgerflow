@@ -6,6 +6,7 @@ import 'account_providers.dart';
 class AddAccountSheet extends ConsumerStatefulWidget {
   const AddAccountSheet({super.key});
 
+  /// Creates the state object that manages the add-account form.
   @override
   ConsumerState<AddAccountSheet> createState() => _AddAccountSheetState();
 }
@@ -21,6 +22,7 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
 
   String _selectedCurrency = 'INR';
 
+  /// Releases the form controllers when the sheet is removed.
   @override
   void dispose() {
     _nameController.dispose();
@@ -30,6 +32,7 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
     super.dispose();
   }
 
+  /// Validates the form, saves the account, and closes the sheet.
   Future<void> _saveAccount() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -55,6 +58,7 @@ class _AddAccountSheetState extends ConsumerState<AddAccountSheet> {
     Navigator.of(context).pop();
   }
 
+  /// Builds the form used to enter a new account.
   @override
   Widget build(BuildContext context) {
     final double keyboardInset = MediaQuery.viewInsetsOf(context).bottom;

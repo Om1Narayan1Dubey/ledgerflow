@@ -6,6 +6,7 @@ class TransactionRepository {
 
   final AppDatabase _db;
 
+  /// Watches every transaction with the newest entries first.
   Stream<List<Transaction>> watchAllTransactions() {
     return (_db.select(_db.transactions)..orderBy([
           (tbl) => OrderingTerm.desc(tbl.transactionDate),
@@ -14,6 +15,7 @@ class TransactionRepository {
         .watch();
   }
 
+  /// Watches transactions for one account with the newest entries first.
   Stream<List<Transaction>> watchTransactionsByAccount(int accountId) {
     return (_db.select(_db.transactions)
           ..where((tbl) => tbl.accountId.equals(accountId))
@@ -24,6 +26,7 @@ class TransactionRepository {
         .watch();
   }
 
+  /// Saves a transaction after cleaning its text fields.
   Future<int> addTransaction({
     required int accountId,
 
@@ -65,12 +68,14 @@ class TransactionRepository {
         );
   }
 
+  /// Deletes the transaction with the given identifier.
   Future<int> deleteTransaction(int id) {
     return (_db.delete(
       _db.transactions,
     )..where((tbl) => tbl.id.equals(id))).go();
   }
 
+  /// Inserts a previously deleted transaction back into the database.
   Future<int> restoreTransaction(Transaction entry) {
     return _db.into(_db.transactions).insert(entry.toCompanion(false));
   }

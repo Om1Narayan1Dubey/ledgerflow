@@ -5,6 +5,7 @@ class AppTheme {
 
   static const Color _brandSeed = Color(0xFF0F766E);
 
+  /// Creates the light theme used by the app.
   static ThemeData get light => ThemeData(
     useMaterial3: true,
 
@@ -29,6 +30,7 @@ class AppTheme {
     ),
   );
 
+  /// Creates the dark theme used by the app.
   static ThemeData get dark => ThemeData(
     useMaterial3: true,
 

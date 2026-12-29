@@ -15,6 +15,7 @@ class FxApiService {
 
   final Dio _dio;
 
+  /// Fetches exchange rates from the remote API and returns them by currency.
   Future fetchLatestRates({
     required String baseCurrency,
     List<String>? targetCurrencies,

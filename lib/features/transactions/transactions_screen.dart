@@ -6,10 +6,12 @@ import '../../core/utils/money_utils.dart';
 import '../accounts/account_providers.dart';
 import 'add_transaction_sheet.dart';
 import 'transaction_providers.dart';
+import '../currency/fx_providers.dart';
 
 class TransactionsScreen extends ConsumerWidget {
   const TransactionsScreen({super.key});
 
+  /// Opens the form for creating a new transaction.
   void _openAddTransactionSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -19,6 +21,7 @@ class TransactionsScreen extends ConsumerWidget {
     );
   }
 
+  /// Deletes a transaction and offers an undo action in a snackbar.
   Future<void> _deleteWithUndo(
     BuildContext context,
     WidgetRef ref,
@@ -44,6 +47,7 @@ class TransactionsScreen extends ConsumerWidget {
     );
   }
 
+  /// Builds the transaction ledger and its empty state.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Transaction>> transactionsAsync = ref.watch(
@@ -52,6 +56,7 @@ class TransactionsScreen extends ConsumerWidget {
 
     final List<Account> accounts =
         ref.watch(accountsStreamProvider).value ?? const <Account>[];
+    final String baseCurrency = ref.watch(baseCurrencyProvider);
 
     final accountNames = <int, String>{
       for (final Account account in accounts) account.id: account.name,
@@ -168,12 +173,34 @@ class TransactionsScreen extends ConsumerWidget {
 
                     isThreeLine: tx.note != null,
 
-                    trailing: Text(
-                      signedAmount,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: amountColor,
-                      ),
+                    trailing: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          signedAmount,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: amountColor,
+                          ),
+                        ),
+                        if (tx.originalCurrency != baseCurrency)
+                          Text(
+                            '≈ ${MoneyUtils.format(tx.baseAmountMinor, currencyCode: baseCurrency)}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),

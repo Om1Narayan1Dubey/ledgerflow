@@ -9,6 +9,7 @@ import 'add_account_sheet.dart';
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
+  /// Opens the form for creating a new account.
   void _openAddAccountSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -17,6 +18,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
+  /// Chooses an icon that matches the account type.
   IconData _iconForType(String type) {
     return switch (type) {
       'cash' => Icons.payments_outlined,
@@ -25,6 +27,7 @@ class DashboardScreen extends ConsumerWidget {
     };
   }
 
+  /// Converts the stored account type into a readable label.
   String _labelForType(String type) {
     return switch (type) {
       'cash' => 'Cash Wallet',
@@ -33,6 +36,7 @@ class DashboardScreen extends ConsumerWidget {
     };
   }
 
+  /// Builds the dashboard with the account list and balances.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Account>> accountsAsync = ref.watch(

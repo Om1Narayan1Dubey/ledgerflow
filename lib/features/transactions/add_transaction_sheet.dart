@@ -15,6 +15,7 @@ import 'transaction_providers.dart';
 class AddTransactionSheet extends ConsumerStatefulWidget {
   const AddTransactionSheet({super.key});
 
+  /// Creates the state object that manages the add-transaction form.
   @override
   ConsumerState<AddTransactionSheet> createState() =>
       _AddTransactionSheetState();
@@ -52,9 +53,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
 
   DateTime _selectedDate = DateTime.now();
 
+  /// Returns the category list that matches the selected transaction type.
   List<String> get _activeCategories =>
       _type == 'income' ? _incomeCategories : _expenseCategories;
 
+  /// Releases the form controllers when the sheet is removed.
   @override
   void dispose() {
     _amountController.dispose();
@@ -62,6 +65,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     super.dispose();
   }
 
+  /// Opens the date picker and stores the date chosen by the user.
   Future<void> _pickDate() async {
     final DateTime now = DateTime.now();
 
@@ -77,6 +81,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     }
   }
 
+  /// Validates the form, saves the transaction, and closes the sheet.
   Future<void> _saveTransaction(List<Account> accounts) async {
     if (!_formKey.currentState!.validate() || accounts.isEmpty) return;
 
@@ -108,6 +113,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     Navigator.of(context).pop();
   }
 
+  /// Builds the form used to enter a new income or expense.
   @override
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(accountsStreamProvider);

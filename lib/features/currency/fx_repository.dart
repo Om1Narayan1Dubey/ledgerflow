@@ -20,6 +20,7 @@ class FxRatesSnapshot {
 
   final bool isFromCache;
 
+  /// Converts a source currency into the selected base currency.
   double? rateToBase(String fromCurrency) {
     final String code = fromCurrency.trim().toUpperCase();
 
@@ -48,6 +49,7 @@ class FxRepository {
   final AppDatabase _db;
   final FxApiService _apiService;
 
+  /// Loads rates from cache when possible and refreshes them from the API when needed.
   Future<FxRatesSnapshot> getRates({
     required String baseCurrency,
     List<String> targetCurrencies = defaultSupportedCurrencies,
@@ -136,12 +138,14 @@ class FxRepository {
     }
   }
 
+  /// Reads cached rates for one base currency from the database.
   Future<List<CachedFxRate>> _readCachedRows(String baseCurrency) {
     return (_db.select(
       _db.cachedFxRates,
     )..where((tbl) => tbl.baseCurrency.equals(baseCurrency))).get();
   }
 
+  /// Converts cached database rows into a map keyed by target currency.
   Map<String, double> _buildRatesMap(
     String baseCurrency,
     List<CachedFxRate> rows,
@@ -152,6 +156,7 @@ class FxRepository {
     };
   }
 
+  /// Saves the latest exchange rates to the local cache.
   Future<void> _saveRatesToCache({
     required String baseCurrency,
     required Map<String, double> rates,

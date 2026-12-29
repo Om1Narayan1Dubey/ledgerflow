@@ -7,6 +7,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 
+/// Starts the LedgerFlow application.
 void main() {
   runApp(const ProviderScope(child: LedgerFlowApp()));
 }
@@ -14,6 +15,7 @@ void main() {
 class LedgerFlowApp extends ConsumerWidget {
   const LedgerFlowApp({super.key});
 
+  /// Builds the root app widget with the selected theme and router.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeMode currentThemeMode = ref.watch(themeModeProvider as ProviderListenable<ThemeMode>);

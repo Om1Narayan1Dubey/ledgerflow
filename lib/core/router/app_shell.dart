@@ -16,6 +16,7 @@ class AppShell extends ConsumerWidget {
     'Analytics',
   ];
 
+  /// Builds the shared app layout with the current tab and theme toggle.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeMode currentThemeMode = ref.watch(themeModeProvider as ProviderListenable<ThemeMode>);

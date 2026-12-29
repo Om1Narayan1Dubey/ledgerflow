@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/accounts/dashboard_screen.dart';
 import '../../features/transactions/transactions_screen.dart';
 import 'app_shell.dart';
+import '../../features/budgets/budgets_screen.dart';
 
+/// Creates the app router and connects each bottom-navigation tab to a route.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/dashboard',
@@ -49,6 +51,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/budgets',
+                builder: (context, state) => const BudgetsScreen(),
+              ),
+            ],
+          ),
+
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/analytics',
                 builder: (context, state) => const _TabPlaceholder(
                   title: 'Analytics',
@@ -70,6 +81,7 @@ class _TabPlaceholder extends StatelessWidget {
 
   final String subtitle;
 
+  /// Shows the title and short message for a tab that is not built yet.
   @override
   Widget build(BuildContext context) {
     return Center(
