@@ -1,0 +1,331 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import '../../core/database/app_database.dart';
+import '../../core/utils/money_utils.dart';
+import '../currency/fx_providers.dart';
+import '../transactions/transaction_providers.dart';
+import 'analytics_charts.dart';
+import 'analytics_providers.dart';
+
+// Main Analytics tab displaying monthly KPIs, category spending donut, and 6-month trend
+class AnalyticsScreen extends ConsumerWidget {
+  const AnalyticsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DateTime activeMonth = ref.watch(selectedAnalyticsMonthProvider);
+    final AsyncValue<List<Transaction>> transactionsAsync = ref.watch(
+      transactionsStreamProvider,
+    );
+    final MonthlyAnalyticsSnapshot snapshot = ref.watch(
+      monthlyAnalyticsProvider,
+    );
+    final String baseCurrency = ref.watch(baseCurrencyProvider);
+
+    final String monthLabel = DateFormat.yMMMM().format(activeMonth);
+
+    return Scaffold(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  tooltip: 'Previous month',
+                  onPressed: () => ref
+                      .read(selectedAnalyticsMonthProvider.notifier)
+                      .previousMonth(),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Text(
+                  monthLabel,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Next month',
+                  onPressed: () => ref
+                      .read(selectedAnalyticsMonthProvider.notifier)
+                      .nextMonth(),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: transactionsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (Object error, StackTrace stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('Could not load analytics: $error'),
+                ),
+              ),
+              data: (List<Transaction> _) {
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  children: [
+                    _CashflowSummaryCard(
+                      snapshot: snapshot,
+                      baseCurrency: baseCurrency,
+                    ),
+                    const SizedBox(height: 16),
+
+                    _AnalyticsSectionCard(
+                      title: 'Spending Breakdown',
+                      subtitle: 'Top expense categories for $monthLabel',
+                      child: CategoryDonutChart(
+                        breakdown: snapshot.categoryBreakdown,
+                        totalExpenseMinor: snapshot.totalExpenseMinor,
+                        baseCurrency: baseCurrency,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    _AnalyticsSectionCard(
+                      title: '6-Month Cashflow Trend',
+                      subtitle: 'Income vs. expenses ending in $monthLabel',
+                      child: CashflowTrendChart(
+                        trend: snapshot.sixMonthTrend,
+                        baseCurrency: baseCurrency,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Top KPI card summarizing Net Cashflow, Savings Rate, Income, and Expenses
+class _CashflowSummaryCard extends StatelessWidget {
+  const _CashflowSummaryCard({
+    required this.snapshot,
+    required this.baseCurrency,
+  });
+
+  final MonthlyAnalyticsSnapshot snapshot;
+  final String baseCurrency;
+
+  @override
+  Widget build(BuildContext context) {
+    const Color incomeColor = Color(0xFF16A34A);
+    final Color expenseColor = Theme.of(context).colorScheme.error;
+
+    final int netMinor = snapshot.netCashflowMinor;
+    final String netSign = netMinor > 0 ? '+' : (netMinor < 0 ? '-' : '');
+    final Color netColor = netMinor > 0
+        ? incomeColor
+        : (netMinor < 0
+              ? expenseColor
+              : Theme.of(context).colorScheme.onSurface);
+
+    final String formattedNet =
+        '$netSign${MoneyUtils.format(netMinor.abs(), currencyCode: baseCurrency)}';
+
+    final double? savingsRate = snapshot.savingsRatePercent;
+    final String savingsBadgeText = savingsRate == null
+        ? 'No income yet'
+        : '${savingsRate.toStringAsFixed(0)}% saved';
+    final Color savingsBadgeColor = savingsRate == null
+        ? Theme.of(context).colorScheme.onSurfaceVariant
+        : (savingsRate >= 0 ? incomeColor : expenseColor);
+
+    final String entryCountLabel =
+        '${snapshot.transactionCount} ${snapshot.transactionCount == 1 ? 'entry' : 'entries'}';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Net Cashflow',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: savingsBadgeColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    savingsBadgeText,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: savingsBadgeColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(
+                    formattedNet,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: netColor,
+                    ),
+                  ),
+                ),
+                Text(
+                  entryCountLabel,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            Row(
+              children: [
+                Expanded(
+                  child: _MetricTile(
+                    label: 'Income',
+                    amountText: MoneyUtils.format(
+                      snapshot.totalIncomeMinor,
+                      currencyCode: baseCurrency,
+                    ),
+                    icon: Icons.arrow_downward,
+                    accentColor: incomeColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _MetricTile(
+                    label: 'Expenses',
+                    amountText: MoneyUtils.format(
+                      snapshot.totalExpenseMinor,
+                      currencyCode: baseCurrency,
+                    ),
+                    icon: Icons.arrow_upward,
+                    accentColor: expenseColor,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Compact tinted metric box used inside _CashflowSummaryCard for Income and Expenses
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.label,
+    required this.amountText,
+    required this.icon,
+    required this.accentColor,
+  });
+
+  final String label;
+  final String amountText;
+  final IconData icon;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: accentColor),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            amountText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Reusable card shell giving each chart section a consistent title, subtitle, and padding
+class _AnalyticsSectionCard extends StatelessWidget {
+  const _AnalyticsSectionCard({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
