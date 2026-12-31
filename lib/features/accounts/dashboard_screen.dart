@@ -96,9 +96,7 @@ class DashboardScreen extends ConsumerWidget {
 
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-
             itemCount: accounts.length,
-
             separatorBuilder: (BuildContext context, int index) =>
                 const SizedBox(height: 12),
 
@@ -131,6 +129,7 @@ class DashboardScreen extends ConsumerWidget {
                     formattedBalance,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),

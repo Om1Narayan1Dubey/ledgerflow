@@ -5,53 +5,58 @@ class AppTheme {
 
   static const Color _brandSeed = Color(0xFF0F766E);
 
-  /// Creates the light theme used by the app.
-  static ThemeData get light => ThemeData(
-    useMaterial3: true,
-
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: _brandSeed,
-
-      brightness: Brightness.light,
-    ),
-
-    scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-
-    cardTheme: CardThemeData(
-      color: Colors.white,
-
-      elevation: 0,
-
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
-      ),
-    ),
+  /// Cached light theme so MaterialApp never rebuilds fresh ThemeData unnecessarily.
+  static final ThemeData light = _buildTheme(
+    brightness: Brightness.light,
+    scaffoldBackground: const Color(0xFFF8FAFC),
+    cardBackground: Colors.white,
+    cardBorder: const Color(0xFFE2E8F0),
   );
 
-  /// Creates the dark theme used by the app.
-  static ThemeData get dark => ThemeData(
-    useMaterial3: true,
-
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: _brandSeed,
-
-      brightness: Brightness.dark,
-    ),
-
-    scaffoldBackgroundColor: const Color(0xFF0F172A),
-
-    cardTheme: CardThemeData(
-      color: const Color(0xFF1E293B),
-
-      elevation: 0,
-
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-
-        side: const BorderSide(color: Color(0xFF334155)),
-      ),
-    ),
+  /// Cached dark theme with matched high-contrast surface and text tokens.
+  static final ThemeData dark = _buildTheme(
+    brightness: Brightness.dark,
+    scaffoldBackground: const Color(0xFF0F172A),
+    cardBackground: const Color(0xFF1E293B),
+    cardBorder: const Color(0xFF334155),
   );
+
+  /// Shared builder ensuring textTheme and ListTile colors always stay synced with ColorScheme.
+  static ThemeData _buildTheme({
+    required Brightness brightness,
+    required Color scaffoldBackground,
+    required Color cardBackground,
+    required Color cardBorder,
+  }) {
+    final ColorScheme colorScheme = ColorScheme.fromSeed(
+      seedColor: _brandSeed,
+      brightness: brightness,
+    );
+
+    final ThemeData base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: colorScheme,
+    );
+
+    return base.copyWith(
+      scaffoldBackgroundColor: scaffoldBackground,
+      textTheme: base.textTheme.apply(
+        bodyColor: colorScheme.onSurface,
+        displayColor: colorScheme.onSurface,
+      ),
+      listTileTheme: ListTileThemeData(
+        textColor: colorScheme.onSurface,
+        iconColor: colorScheme.onSurfaceVariant,
+      ),
+      cardTheme: CardThemeData(
+        color: cardBackground,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: cardBorder),
+        ),
+      ),
+    );
+  }
 }

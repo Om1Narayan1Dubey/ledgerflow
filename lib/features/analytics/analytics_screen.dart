@@ -7,10 +7,132 @@ import '../currency/fx_providers.dart';
 import '../transactions/transaction_providers.dart';
 import 'analytics_charts.dart';
 import 'analytics_providers.dart';
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
+import '../accounts/account_providers.dart';
+import 'monthly_statement_pdf.dart';
 
 // Main Analytics tab displaying monthly KPIs, category spending donut, and 6-month trend
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
+
+  // Collects the active month's transactions and hands the generated PDF to Android
+  Future<void> _exportPdf({
+    required BuildContext context,
+    required WidgetRef ref,
+    required MonthlyAnalyticsSnapshot snapshot,
+    required String baseCurrency,
+    required bool shareDirectly,
+  }) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+
+    final List<Transaction> allTransactions =
+        ref.read(transactionsStreamProvider).value ?? const <Transaction>[];
+    final List<Account> accounts =
+        ref.read(accountsStreamProvider).value ?? const <Account>[];
+
+    final List<Transaction> monthTransactions = allTransactions
+        .where(
+          (Transaction tx) =>
+              tx.transactionDate.year == snapshot.month.year &&
+              tx.transactionDate.month == snapshot.month.month,
+        )
+        .toList();
+
+    final Map<int, String> accountNames = <int, String>{
+      for (final Account account in accounts) account.id: account.name,
+    };
+
+    final String filename = MonthlyStatementPdf.buildFilename(snapshot.month);
+
+    try {
+      if (shareDirectly) {
+        final pdfBytes = await MonthlyStatementPdf.build(
+          snapshot: snapshot,
+          monthTransactions: monthTransactions,
+          accountNames: accountNames,
+          baseCurrency: baseCurrency,
+        );
+        await Printing.sharePdf(bytes: pdfBytes, filename: filename);
+      } else {
+        await Printing.layoutPdf(
+          name: filename,
+          onLayout: (PdfPageFormat format) => MonthlyStatementPdf.build(
+            snapshot: snapshot,
+            monthTransactions: monthTransactions,
+            accountNames: accountNames,
+            baseCurrency: baseCurrency,
+            pageFormat: format,
+          ),
+        );
+      }
+    } catch (error) {
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not export PDF: $error')),
+      );
+    }
+  }
+
+  // Opens a compact 2-option bottom sheet for sharing or previewing/saving the PDF
+  void _openExportOptions(
+    BuildContext context,
+    WidgetRef ref,
+    MonthlyAnalyticsSnapshot snapshot,
+    String baseCurrency,
+  ) {
+    final String monthLabel = DateFormat.yMMMM().format(snapshot.month);
+
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.share_outlined),
+                  title: const Text('Share PDF Statement'),
+                  subtitle: Text(
+                    'Send $monthLabel via WhatsApp, Gmail, or Drive',
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _exportPdf(
+                      context: context,
+                      ref: ref,
+                      snapshot: snapshot,
+                      baseCurrency: baseCurrency,
+                      shareDirectly: true,
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_outlined),
+                  title: const Text('Preview & Save as PDF'),
+                  subtitle: Text(
+                    'Inspect $monthLabel pages, print, or save locally',
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _exportPdf(
+                      context: context,
+                      ref: ref,
+                      snapshot: snapshot,
+                      baseCurrency: baseCurrency,
+                      shareDirectly: false,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,7 +190,7 @@ class AnalyticsScreen extends ConsumerWidget {
               ),
               data: (List<Transaction> _) {
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                   children: [
                     _CashflowSummaryCard(
                       snapshot: snapshot,
@@ -101,6 +223,16 @@ class AnalyticsScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openExportOptions(
+          context,
+          ref,
+          snapshot,
+          baseCurrency,
+        ),
+        icon: const Icon(Icons.picture_as_pdf_outlined),
+        label: const Text('Export PDF'),
       ),
     );
   }
